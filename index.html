@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Хто з ким сидить?</title>
+<style>
+:root{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='220'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.005 .13' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .47  0 0 0 0 .27  0 0 0 0 .09  1.15 0 0 0 -.4'/%3E%3C/filter%3E%3Crect width='700' height='220' filter='url(%23w)'/%3E%3C/svg%3E");--seat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 44' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%23a98252'/%3E%3Cstop offset='1' stop-color='%23d3ab74'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%23e3bf8b'/%3E%3Cstop offset='1' stop-color='%23b98d55'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M12 0h76v20q0 8-9 8H21q-9 0-9-8z' fill='url(%23a)'/%3E%3Cpath d='M20 20v14M80 20v14' stroke='%237b888c' stroke-width='4'/%3E%3Cpath d='M8 29q42 7 84 0 4 0 4 4t-4 5q-42 9-84 0-4-1-4-5t4-4z' fill='url(%23b)'/%3E%3C/svg%3E");--ink:#20302d;--floor:#dce6e1;--tile:#d5e0db;--board:#1f4a3d;--wood:#e6bd80;--wood-dark:#bf8f55;--chair:#8fa8b8;--chair-on:#2f6fa8;--sun:#ffcf4a;--pen:#2447a8;--line:#b9c9c2;--muted:#4c625b;--hand:"Segoe Print","Comic Sans MS","Chalkboard SE",cursive}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);font:18px/1.45 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;background-color:var(--floor);background-image:linear-gradient(var(--tile) 1px,transparent 1px),linear-gradient(90deg,var(--tile) 1px,transparent 1px);background-size:72px 72px}
+button,textarea,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #1766c2;outline-offset:3px}
+p{margin:0 0 20px}
+.muted{color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.btn{min-height:48px;padding:8px 20px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:600}
+.primary{background:var(--sun);border-color:var(--sun)}
+.btn:disabled{opacity:.45;cursor:default}
+/* Сторінка редагування. Відступи кратні 4: 8, 12, 16, 24, 32 */
+#setup{max-width:920px;margin:auto;padding:32px 20px 24px;font-size:17px;line-height:1.45}
+#setup p{margin:0}
+#setup header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 4px 24px}
+#setup header .btn{flex:none}
+#setup h1{margin:0 0 8px;font-size:clamp(30px,4.4vw,44px);line-height:1.1;letter-spacing:-.02em}
+.card{margin-bottom:16px;padding:24px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.card h2{margin:0 0 4px;font-size:22px;line-height:1.25}
+.card h3{margin:0 0 4px;font-size:18px;line-height:1.3}
+.help{color:var(--muted);font-size:16px}
+.part{margin-top:24px;padding-top:24px;border-top:1px solid #dfe7e3}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.fieldhead{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px;font-weight:600}
+.fieldhead span{color:var(--muted);font-weight:400}
+#setup textarea,#setup input,#setup select{width:100%;min-width:0;border:1px solid #8fa39b;border-radius:10px;background-color:#fff}
+#setup textarea{display:block;min-height:200px;padding:12px 16px;line-height:28px;resize:none;overflow:hidden}
+#setup input,#setup select{height:48px;padding:0 16px}
+#setup select{appearance:none;-webkit-appearance:none;padding-right:44px;text-overflow:ellipsis;cursor:pointer;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2320302d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.500 6l4.500 4.500L12.500 6'/%3E%3C/svg%3E") right 16px center no-repeat}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chips:empty{display:none}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid #8fa39b;border-radius:22px;background:#fff}
+.chip:hover{background:#eef4f1}
+.chip[aria-pressed=true]{background:var(--board);color:#fff;border-color:var(--board)}
+.chip svg{flex:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.banrow{display:grid;grid-template-columns:1fr auto 1fr auto;align-items:center;gap:12px;margin-top:16px}
+.line{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.stepper{flex:none;display:grid;grid-template-columns:48px 56px 48px;border:1px solid #8fa39b;border-radius:10px;overflow:hidden}
+#setup .stepper input{height:46px;padding:0;border:0;border-radius:0;text-align:center;font-weight:600;appearance:textfield;-moz-appearance:textfield}
+.stepper input::-webkit-inner-spin-button,.stepper input::-webkit-outer-spin-button{appearance:none;-webkit-appearance:none;margin:0}
+.stepper button{border:0;background:#eef4f1;font-size:22px;line-height:1}
+.stepper button:hover{background:#dde8e3}
+.stepper :focus-visible{outline-offset:-3px}
+summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;list-style:none;cursor:pointer;font-weight:600;border-radius:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:9px;height:9px;margin:-5px 6px 0 0;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+details.nested[open]{margin-bottom:0}
+details[open]>summary::after{transform:rotate(-135deg);margin-top:5px}
+summary h2{margin:0}
+summary .help{font-weight:400}
+.nested{margin:16px 0 -12px;padding-top:12px;border-top:1px solid #dfe7e3}
+.qrow{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) 44px;gap:8px;margin-top:8px}
+.qhead{margin-top:12px;color:var(--muted);font-size:16px}
+.icon{display:grid;place-items:center;width:44px;height:48px;border:0;border-radius:10px;background:none;color:var(--muted)}
+.icon:hover{background:#f7e6e3;color:#9c2b1c}
+.icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.mini{max-width:560px;margin-top:16px}
+.miniboard{margin-bottom:12px;padding:6px;border-radius:6px;background:var(--board);color:#fff;text-align:center;font-size:15px}
+.minilanes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px;align-items:start}
+.lane{display:grid;gap:6px;text-align:center}
+.lane b{font-size:15px}
+.cell{min-width:0;min-height:44px;padding:4px;border:1px solid #cfae7a;border-radius:8px;background:#f3e0bd;font-size:15px;overflow-wrap:anywhere}
+.cell.t{border-color:#8a6233;background:#c99d66}
+.cell.d{border:1px dashed #8fa39b;background:#fff;color:var(--muted)}
+.cell:hover{box-shadow:0 0 0 2px var(--board)}
+.pm{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pm button{min-height:44px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:20px}
+.pm button:hover{background:#eef4f1}
+#plan{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+#plan li{padding-left:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%232c7a58' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.500 8.500l3.500 3.500 7.500-8'/%3E%3C/svg%3E") 0 5px no-repeat}
+#plan li.warn{padding:10px 14px;border-radius:10px;background:#fff1cc}
+.bar{position:sticky;bottom:12px;z-index:2;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 24px;border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 8px 28px rgba(25,50,42,.18)}
+#mini{flex:1;min-width:0}
+@media(max-width:640px){#setup header{flex-wrap:wrap}#setup{padding:20px 12px}.card{padding:16px}.two{gap:12px}.banrow{grid-template-columns:1fr}.banrow>span{display:none}.line{flex-wrap:wrap;gap:12px}.qrow{grid-template-columns:minmax(0,1fr) 44px;padding-bottom:8px}.qrow input:nth-child(2){grid-row:2}.qhead{display:none}.bar{flex-wrap:wrap;padding:12px}#mini{flex-basis:100%}.bar .btn{flex:1}}
+#stage .actions{position:relative;z-index:1}
+#stage .actions .btn:not(.primary){border-color:transparent;background:none;color:var(--muted)}
+#stage .actions .btn:not(.primary):hover{background:#fff}
+.btn{min-height:48px;padding:8px 20px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:600}
+.primary{background:var(--sun);border-color:var(--sun)}
+.btn:disabled{opacity:.45;cursor:default}
+
+#stage{position:relative;height:100vh;height:100dvh;min-height:640px;display:flex;flex-direction:column;gap:12px;padding:12px clamp(12px,2.5vw,36px) 12px clamp(40px,5vw,72px);overflow:hidden}
+/* Вікна ліворуч і світло з них на підлозі */
+.windows{position:absolute;left:0;top:90px;bottom:80px;width:clamp(16px,1.6vw,24px);display:grid;gap:26px}
+.windows i{position:relative;border:3px solid #fff;border-left:0;background:#a9d8f2}
+.windows i::after{content:"";position:absolute;left:100%;top:0;width:62vw;height:100%;background:linear-gradient(90deg,rgba(255,244,190,.28),rgba(255,244,190,0));transform:skewY(9deg);transform-origin:left;pointer-events:none}
+.board{position:relative;z-index:1;align-self:center;width:min(900px,86%);display:grid;place-items:center;min-height:60px;padding:6px 22px 10px;border:5px solid var(--wood-dark);border-bottom-width:9px;border-radius:4px;background:var(--board);color:#fff;text-align:center;font:600 clamp(18px,2.3vw,32px)/1.2 var(--hand)}
+.room{position:relative;z-index:1;flex:1 1 0;min-height:0;display:grid;gap:8px clamp(16px,4.5vw,72px)}
+.desk{position:relative;min-width:0;padding:0 0 25px;border:0;background:none;display:grid;place-items:stretch;grid-template-rows:minmax(0,1fr)}
+.desk::before,.desk::after{content:"";position:absolute;bottom:-1px;width:27%;height:40px;background:var(--seat) center/100% 100% no-repeat;filter:drop-shadow(3px 4px 3px rgba(35,50,45,.28))}
+.desk::before{left:11.5%}
+.desk::after{right:11.5%}
+/* Стільниця: світло від вікна ліворуч, фактура дерева, товщина переднього краю */
+.top{position:relative;z-index:1;display:grid;place-items:center;min-width:0;padding:4px 3%;border-radius:6px 6px 5px 5px;background:linear-gradient(100deg,rgba(255,250,232,.5),rgba(255,250,232,0) 42%,rgba(95,55,15,.13)),var(--grain) var(--gx,0) var(--gy,0),#ecd0a0;box-shadow:inset 0 1px 0 rgba(255,246,222,.9),inset 0 -1px 0 rgba(110,68,22,.35),0 6px 0 #b88c55,0 7px 0 #8f6a3c,5px 14px 12px rgba(35,50,45,.26)}
+.tag{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#553814;font-weight:600;font-size:clamp(13px,min(1.35vw,2.2vh),20px);line-height:1.1;white-space:nowrap}
+.ball{height:clamp(54px,11vh,112px);width:clamp(54px,11vh,112px);margin:-12px 0;filter:drop-shadow(3px 7px 4px rgba(70,40,10,.45));transition:transform .25s cubic-bezier(.3,.8,.3,1),filter .25s}
+.desk:not(.open):hover .ball{transform:translateY(-7px) scale(1.09) rotate(10deg);filter:drop-shadow(5px 14px 7px rgba(70,40,10,.35))}
+.desk.open{cursor:default}
+.desk.open .top{display:flex;gap:2.2%;padding:6px 2.5%}
+/* Дрібний предмет між іменами: приглушений, без білого, менший за кульку */
+.item{flex:none;width:clamp(26px,3.1vw,48px);height:88%;align-self:center;transform:rotate(var(--turn));filter:drop-shadow(1.5px 2.5px 1.5px rgba(70,42,12,.4))}
+.desk.pop .item{animation:land .55s cubic-bezier(.3,1.3,.5,1) backwards}
+@keyframes land{from{opacity:0;transform:translateY(-26px) rotate(calc(var(--turn) + 50deg)) scale(1.5)}}
+.seatname{flex:1 1 0;min-width:0;align-self:stretch;display:grid;place-items:center;padding:2px 4px;border-radius:3px;background:#fff;box-shadow:2px 3px 4px rgba(80,48,15,.32);font-weight:700;font-size:calc(clamp(14px,min(1.85vw,3.3vh),31px)*var(--fit,1));line-height:1.1;overflow-wrap:anywhere}
+.desk.pop{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.07)}}
+.teacher,.free,.door{position:relative;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:clamp(14px,1.5vw,20px)}
+.teacher{margin-bottom:25px;border-radius:6px 6px 5px 5px;background:linear-gradient(100deg,rgba(255,240,215,.25),rgba(255,240,215,0) 42%,rgba(60,30,5,.16)),var(--grain) -120px -40px,#cfa56f;box-shadow:inset 0 1px 0 rgba(255,236,205,.7),0 6px 0 #966c3d,0 7px 0 #70502c,5px 14px 12px rgba(35,50,45,.26);color:#3f2a10;font-weight:600}
+.free{margin-bottom:25px;border:2px dashed #9db3aa;border-radius:7px}
+.door{margin-right:calc(-1*clamp(12px,2.5vw,36px));border-right:12px solid var(--wood-dark)}
+
+dialog{width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:16px;border:0;background:none;color:inherit;overflow:hidden}
+dialog[open]{display:grid;place-content:center;justify-items:center;gap:12px}
+dialog::backdrop{background:rgba(24,42,37,.66)}
+#note{position:relative;width:min(880px,92vw);height:min(540px,66vh)}
+#sheet{position:absolute;inset:0;width:100%;height:100%}
+#tip,.notefoot{position:relative;z-index:1}
+#tip{min-height:1.4em;margin:0;color:#fff;text-align:center;font:700 clamp(24px,3.4vw,42px)/1.4 var(--hand);pointer-events:none}
+#content{position:absolute;inset:0;display:grid;place-items:center;align-content:center;padding:24px clamp(18px,5vw,64px);text-align:center;opacity:0;transition:opacity .25s}
+#note.unfolded #content{opacity:1}
+#kicker{margin:0 0 14px;padding:4px 16px;border-radius:20px;background:var(--sun);font-weight:700;font-size:clamp(17px,2vw,24px);display:inline-block}
+#question{font-size:clamp(24px,3.8vw,46px);line-height:1.25;font-weight:700;text-wrap:balance;margin:0}
+#answer{min-height:1.3em;margin:18px 0 0;font:700 clamp(24px,3.6vw,44px)/1.3 var(--hand);color:var(--pen)}
+.name{min-height:1.3em;font:700 clamp(36px,min(8vw,14vh),96px)/1.3 var(--hand);color:var(--pen)}
+.word{display:inline-block;white-space:nowrap;margin:0 .14em}
+.ch{display:inline-block;clip-path:inset(-30% 105% -30% -5%);transition:clip-path .09s linear}
+.ch.on{clip-path:inset(-30% -10% -30% -10%)}
+#pencil{position:absolute;left:0;top:0;width:86px;height:86px;transition:transform .09s linear;pointer-events:none}
+.notefoot{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;min-height:62px}
+.notefoot .btn{min-height:60px;padding:8px 28px;font-size:clamp(18px,2vw,24px)}
+.plane{position:fixed;z-index:9;left:0;top:0;width:64px;pointer-events:none}
+@media(max-width:600px){.seatname{font-size:13px}.top{padding:3px}.tag{left:6px;font-size:12px}.item{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition:none!important}}
+@media print{.actions,.windows{display:none!important}body{background:#fff}.board,.teacher,.top{background:#fff!important;color:#000!important;border:1px solid #000;box-shadow:none;text-shadow:none}#stage{min-height:0;height:95vh;padding:0}}
+</style>
+</head>
+<body>
+<main id="setup">
+  <header>
+    <div>
+      <h1>Хто з ким сидить?</h1>
+      <p class="muted">Заповніть до уроку, поки проєктор вимкнений. Імена лишаються тільки в цьому браузері.</p>
+    </div>
+    <button type="button" class="btn" id="sample">Заповнити прикладом</button>
+  </header>
+
+  <section class="card">
+    <h2>Учні</h2>
+    <p class="help">Кожне ім’я з нового рядка. Список можна вставити цілком.</p>
+    <div class="two">
+      <div><label class="fieldhead" for="girls">Дівчата <span id="nGirls"></span></label><textarea id="girls" spellcheck="false"></textarea></div>
+      <div><label class="fieldhead" for="boys">Хлопці <span id="nBoys"></span></label><textarea id="boys" spellcheck="false"></textarea></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Побажання до місць</h2>
+    <div style="margin-top:16px">
+      <h3>Хто має сидіти ближче до дошки</h3>
+      <p class="help" id="nearHelp"></p>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="part">
+      <h3>Кого не садити поруч</h3>
+      <p class="help">Ні за одну парту, ні за сусідні.</p>
+      <div class="banrow">
+        <select id="banA" aria-label="Перша дитина"></select>
+        <span>і</span>
+        <select id="banB" aria-label="Друга дитина"></select>
+        <button type="button" class="btn" id="banAdd">Додати</button>
+      </div>
+      <div class="chips" id="bans"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="line">
+      <div>
+        <h2><label for="qn">Несподівані запитання</label></h2>
+        <p class="help">Сховаються у випадкових папірцях. 0, якщо без запитань.</p>
+      </div>
+      <div class="stepper"><button type="button" data-step="-1" aria-label="Менше запитань">−</button><input id="qn" type="number" min="0" max="36" value="3"><button type="button" data-step="1" aria-label="Більше запитань">+</button></div>
+    </div>
+    <details class="nested" id="qBox">
+      <summary><span>Переглянути й змінити запитання <span class="help" id="nQs"></span></span></summary>
+      <div class="qrow qhead"><span>Запитання</span><span>Відповідь</span></div>
+      <div id="qList"></div>
+      <button type="button" class="btn" id="qAdd" style="margin-top:16px">Додати запитання</button>
+    </details>
+    <textarea id="qs" hidden></textarea>
+  </section>
+
+  <details class="card" id="roomBox">
+    <summary><span><h2>Парти й пари</h2><span class="help" id="roomHelp"></span></span></summary>
+    <div class="part" style="margin-top:16px">
+      <div class="line">
+        <div>
+          <h3><label for="gg">Пар «дівчина з дівчиною»</label></h3>
+          <p class="help">Решта сидітиме дівчина з хлопцем.</p>
+        </div>
+        <div class="stepper"><button type="button" data-step="-1" aria-label="Менше пар">−</button><input id="gg" type="number" min="0" max="20" value="1"><button type="button" data-step="1" aria-label="Більше пар">+</button></div>
+      </div>
+    </div>
+    <div class="part">
+      <h3>План класу</h3>
+      <p class="help">Натисніть на клітинку, щоб змінити: парта, учительський стіл, двері. «+» і «−» додають або прибирають місце в кінці ряду.</p>
+      <div class="mini"><div class="miniboard">Дошка</div><div class="minilanes" id="layout"></div></div>
+      <div class="actions" style="margin-top:16px">
+        <button type="button" class="btn" id="laneAdd">Додати ряд</button>
+        <button type="button" class="btn" id="laneDel">Прибрати ряд</button>
+        <button type="button" class="btn" id="laneReset">Повернути початковий план</button>
+      </div>
+      <input id="lanes" type="text" value="ПППППП, ПППППП, СПДППП" hidden>
+    </div>
+  </details>
+
+  <section class="card">
+    <h2>Що вийде</h2>
+    <ul id="plan" aria-live="polite"></ul>
+  </section>
+
+  <section class="card">
+    <h2>Копія списку</h2>
+    <p class="help">Усе зберігається саме, але лише в цьому браузері. Щоб перенести список на інший комп’ютер або мати запасну копію, збережіть його у файл.</p>
+    <div class="actions" style="margin-top:16px">
+      <button type="button" class="btn" id="fileSave">Зберегти список у файл</button>
+      <button type="button" class="btn" id="fileOpen">Відкрити список із файлу</button>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+    </div>
+    <p class="help" id="fileMsg" role="status" style="margin-top:12px" hidden></p>
+  </section>
+
+  <div class="bar">
+    <span id="mini"></span>
+    <button type="button" class="btn" id="resume" hidden>Повернутися до розсадки</button>
+    <button type="button" class="btn primary" id="start">Почати жеребкування</button>
+  </div>
+</main>
+
+<main id="stage" hidden>
+  <div class="windows" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="board" id="hint" aria-live="polite"></div>
+  <div class="room" id="room"></div>
+  <div class="actions">
+    <button class="btn primary" id="next">Випадкова парта</button>
+    <button class="btn" id="sound" aria-pressed="true">Звук увімкнено</button>
+    <button class="btn" id="all">Відкрити всі</button>
+    <button class="btn" id="print">Надрукувати</button>
+    <button class="btn" id="back">До списку класу</button>
+  </div>
+</main>
+
+<dialog id="case" aria-label="Записка">
+  <div id="note">
+    <canvas id="sheet" aria-hidden="true"></canvas>
+    <div id="content">
+      <div id="ask"><p id="kicker">Несподіване запитання!</p><p id="question"></p><p id="answer" aria-live="polite"></p></div>
+      <div id="who"><div class="name" id="n0"></div><div class="name" id="n1"></div></div>
+      <svg id="pencil" viewBox="0 0 86 86" aria-hidden="true" hidden><path d="M2 84l7-22 15 15z" fill="#f3d3a4"/><path d="M2 84l3-9 6 6z" fill="#2447a8"/><path d="M9 62l48-48 15 15-48 48z" fill="#ffcf4a"/><path d="M14 67l48-48 5 5-48 48z" fill="#e5ae1f"/><path d="M57 14l7-7q4-4 8 0l7 7q4 4 0 8l-7 7z" fill="#e8798a"/></svg>
+    </div>
+  </div>
+  <p id="tip" aria-live="polite"></p>
+  <div class="notefoot">
+    <button class="btn" id="later">Обрати іншу</button>
+    <button class="btn primary" id="reveal">Показати відповідь</button>
+    <button class="btn primary" id="break">Хто тут сидітиме?</button>
+    <button class="btn primary" id="done">До класу</button>
+  </div>
+</dialog>
+
+<script>
+/* LOGIC */
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function makePairs(girls,boys,gg){
+  const g=shuffle(girls),b=shuffle(boys),out=[];
+  for(let i=0;i<gg&&g.length>1;i++)out.push([g.pop(),g.pop()]);
+  while(g.length&&b.length)out.push(shuffle([g.pop(),b.pop()]));
+  const rest=g.concat(b);
+  while(rest.length)out.push(rest.splice(0,2));
+  return out;
+}
+// Місця парт. Ряд записано літерами від дошки: П парта, С учительський стіл, Д двері
+function slots(lanes){
+  return lanes.flatMap((lane,col)=>{let n=0;return [...lane].flatMap((c,row)=>c==='П'?[{col,row,n:++n}]:[])}).sort((a,b)=>a.row-b.row||a.col-b.col);
+}
+const sameDesk=(a,b)=>a.col===b.col&&a.row===b.row;
+const close=(a,b)=>Math.abs(a.col-b.col)<2&&Math.abs(a.row-b.row)<2;
+// Які заборони порушено: desk за однією партою, next за сусідніми
+function conflicts(desks,bans){
+  const at={};desks.forEach(d=>d.pair.forEach(s=>at[s.name]=d));
+  const on=bans.filter(([a,b])=>at[a]&&at[b]);
+  return{desk:on.filter(([a,b])=>sameDesk(at[a],at[b])),next:on.filter(([a,b])=>!sameDesk(at[a],at[b])&&close(at[a],at[b]))};
+}
+// Важливість: не за однією партою, потім поганий зір, потім не за сусідніми партами
+function cost(desks,bans){
+  const c=conflicts(desks,bans);
+  return c.desk.length*1e5+c.next.length+100*desks.reduce((sum,d)=>sum+d.row*d.pair.filter(s=>s.near).length,0);
+}
+// Випадкова розсадка, далі обміни дівчини з дівчиною або хлопця з хлопцем: склад пар не змінюється
+function seat(girls,boys,gg,lanes,bans=[]){
+  const isGirl=new Set(girls.map(s=>s.name));
+  let best=[],bestScore=Infinity;
+  for(let t=0;t<10&&bestScore>0;t++){
+    const places=shuffle(slots(lanes)).sort((a,b)=>a.row-b.row);
+    const pairs=shuffle(makePairs(girls,boys,gg));
+    const free=shuffle(places.slice(0,pairs.length));
+    const desks=pairs.map((p,i)=>({...free[i],pair:p}));
+    const seats=desks.flatMap(d=>d.pair.map((_,i)=>[d,i]));
+    let now=cost(desks,bans);
+    for(let n=0;n<2500&&now>0;n++){
+      const [d,i]=seats[Math.floor(Math.random()*seats.length)],[e,j]=seats[Math.floor(Math.random()*seats.length)];
+      const a=d.pair[i],b=e.pair[j];
+      if(d===e||isGirl.has(a.name)!==isGirl.has(b.name))continue;
+      d.pair[i]=b;e.pair[j]=a;
+      const next=cost(desks,bans);
+      if(next<=now)now=next;else{d.pair[i]=a;e.pair[j]=b}
+    }
+    if(now<bestScore){best=desks;bestScore=now}
+  }
+  return best.sort((a,b)=>a.row-b.row||a.col-b.col);
+}
+/* END LOGIC */
+
+const $=id=>document.getElementById(id),KEY='rozsadka-v3',OLD='rozsadka-v2';
+let sound=true,bans=[],near=new Set(),result=null,busy=false;
+const names=id=>$(id).value.split('\n').map(s=>s.trim()).filter(Boolean);
+const num=(id,min,max)=>Math.min(max,Math.max(min,parseInt($(id).value,10)||min));
+const DEFAULT=['ПППППП','ПППППП','СПДППП'];
+const lanesOf=()=>{const a=$('lanes').value.toUpperCase().replace(/C/g,'С').split(',').map(x=>x.replace(/[^ПСД]/g,'').slice(0,12)).filter(Boolean).slice(0,6);return a.some(x=>x.includes('П'))?a:DEFAULT};
+function save(){try{localStorage.setItem(KEY,JSON.stringify({girls:$('girls').value,boys:$('boys').value,gg:$('gg').value,lanes:$('lanes').value,near:[...near],bans,result,qs:$('qs').value,qn:$('qn').value,sound}))}catch(e){}}
+function students(){return{g:names('girls').map(n=>({name:n,near:near.has(n)})),b:names('boys').map(n=>({name:n,near:near.has(n)}))}}
+
+const CHECK='<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7.500l3.300 3.300L12 3.500"/></svg>',CROSS='<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8"/></svg>';
+const word=(n,one,few,many)=>n+' '+(n%10===1&&n%100!==11?one:n%10>1&&n%10<5&&(n%100<10||n%100>20)?few:many);
+function grow(id){const t=$(id);if(!t.offsetParent)return;const y=scrollY;t.style.height='auto';t.style.height=t.scrollHeight+2+'px';scrollTo(0,y)}
+function heads(){
+  const g=names('girls'),b=names('boys'),all=g.concat(b),n=all.filter(x=>near.has(x)).length;
+  $('nGirls').textContent=g.length||'';$('nBoys').textContent=b.length||'';
+  $('nearHelp').textContent=all.length?'Натисніть на імена дітей, які погано бачать.'+(n?` Обрано: ${n}.`:''):'Спершу впишіть учнів, і тут з’являться їхні імена.';
+  $('nQs').textContent=`(${questions().length})`;
+  $('roomHelp').textContent=word(slots(lanesOf()).length,'парта','парти','парт')+', '+word(lanesOf().length,'ряд','ряди','рядів')+'. '+word(num('gg',0,20),'пара','пари','пар')+' «дівчина з дівчиною»';
+}
+// План класу клітинками. Дані лишаються рядком літер у прихованому полі
+function setLanes(a){if(!a.some(l=>l.includes('П')))return;$('lanes').value=a.join(', ');refresh()}
+function drawLayout(){
+  const a=lanesOf(),kinds='ПСД',btn=(text,label,run)=>{const e=document.createElement('button');e.type='button';e.textContent=text;e.setAttribute('aria-label',label);e.onclick=run;return e};
+  $('layout').replaceChildren(...a.map((lane,c)=>{
+    const col=document.createElement('div'),h=document.createElement('b');col.className='lane';h.textContent='Ряд '+(c+1);
+    let n=0;
+    const cells=[...lane].map((k,i)=>{
+      const name=k==='П'?'Парта '+(++n):k==='С'?'Стіл':'Двері';
+      const e=btn(name,`Ряд ${c+1}, місце ${i+1}: ${name}. Змінити`,()=>{
+        const next=[...lane];next[i]=kinds[(kinds.indexOf(k)+1)%3];setLanes(a.map((l,x)=>x===c?next.join(''):l));
+        $('layout').children[c].children[i+1].focus();
+      });
+      e.className='cell'+(k==='С'?' t':k==='Д'?' d':'');return e});
+    const pm=document.createElement('div');pm.className='pm';
+    pm.append(btn('−',`Прибрати місце в ряду ${c+1}`,()=>{if(lane.length>1)setLanes(a.map((l,x)=>x===c?l.slice(0,-1):l))}),btn('+',`Додати парту в ряд ${c+1}`,()=>{if(lane.length<12)setLanes(a.map((l,x)=>x===c?l+'П':l))}));
+    col.append(h,...cells,pm);return col}));
+  $('laneAdd').disabled=a.length>5;$('laneDel').disabled=a.length<2;
+}
+$('laneAdd').onclick=()=>setLanes([...lanesOf(),'ПППП']);
+$('laneDel').onclick=()=>setLanes(lanesOf().slice(0,-1));
+$('laneReset').onclick=()=>setLanes(DEFAULT);
+// Запитання: рядки з двома полями, дані лишаються в прихованому полі
+function storeQs(){
+  $('qs').value=[...$('qList').children].map(x=>[...x.querySelectorAll('input')].map(i=>i.value.replace(/\|/g,'/').trim()).join(' | ')).filter(x=>x!==' | ').join('\n');
+  heads();plan();save();
+}
+function addQ(q='',a=''){
+  const row=document.createElement('div');row.className='qrow';
+  const field=(v,label)=>{const e=document.createElement('input');e.type='text';e.value=v;e.setAttribute('aria-label',label);e.oninput=storeQs;return e};
+  const del=document.createElement('button');del.type='button';del.className='icon';del.innerHTML=CROSS;del.setAttribute('aria-label','Видалити запитання');
+  del.onclick=()=>{row.remove();storeQs();$('qAdd').focus()};
+  row.append(field(q,'Запитання'),field(a,'Відповідь'),del);$('qList').append(row);return row;
+}
+$('qAdd').onclick=()=>addQ().querySelector('input').focus();
+document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{
+  const i=b.parentElement.querySelector('input');i.value=Math.min(+i.max,Math.max(+i.min,(parseInt(i.value,10)||0)+ +b.dataset.step));i.dispatchEvent(new Event('input'));
+});
+function showPlan(lines){
+  const bad=/^(Увага|Однакові|Одразу|Запитань|Парт: \d+, а)/;
+  $('plan').replaceChildren(...lines.map(t=>{const e=document.createElement('li');e.textContent=t;if(bad.test(t))e.className='warn';return e}));
+  const kids=names('girls').length+names('boys').length,warn=lines.filter(t=>bad.test(t)).length;
+  $('mini').textContent=$('start').disabled?(kids<2?'Впишіть учнів, щоб почати':lines[lines.length-1]):word(kids,'учень','учні','учнів')+(warn?'. Є зауваження, гляньте «Що вийде»':'. Усе готово');
+}
+function refresh(){
+  const all=names('girls').concat(names('boys'));
+  $('chips').replaceChildren(...all.map(n=>{
+    const c=document.createElement('button');c.type='button';c.className='chip';
+    const show=()=>{c.textContent=n;c.setAttribute('aria-pressed',near.has(n));if(near.has(n))c.insertAdjacentHTML('afterbegin',CHECK)};
+    show();c.onclick=()=>{near.has(n)?near.delete(n):near.add(n);show();heads();plan();save()};
+    return c}));
+  drawBans(all);heads();drawLayout();
+  ['girls','boys'].forEach(grow);
+  plan();save();
+}
+const activeBans=()=>{const all=new Set(names('girls').concat(names('boys')));return bans.filter(p=>p.every(n=>all.has(n)))};
+function drawBans(all){
+  ['banA','banB'].forEach(id=>{
+    const v=$(id).value;
+    $(id).replaceChildren(new Option('Оберіть дитину',''),...all.map(n=>new Option(n,n)));
+    $(id).value=all.includes(v)?v:'';$(id).disabled=all.length<2;
+  });
+  banReady();
+  $('bans').replaceChildren(...activeBans().map(p=>{
+    const c=document.createElement('button');c.type='button';c.className='chip';c.textContent=p.join(' і ');c.insertAdjacentHTML('beforeend',CROSS);
+    c.setAttribute('aria-label','Прибрати заборону: '+p.join(' і '));
+    c.onclick=()=>{bans=bans.filter(x=>x!==p);refresh()};
+    return c}));
+}
+function banReady(){
+  const a=$('banA').value,b=$('banB').value;
+  [...$('banA').options].forEach(o=>o.disabled=!!o.value&&o.value===b);
+  [...$('banB').options].forEach(o=>o.disabled=!!o.value&&o.value===a);
+  $('banAdd').disabled=!a||!b||a===b;
+}
+$('banA').onchange=$('banB').onchange=banReady;
+$('banAdd').onclick=()=>{
+  const a=$('banA').value,b=$('banB').value;
+  if(!a||!b||a===b)return;
+  if(!bans.some(p=>p.includes(a)&&p.includes(b)))bans.push([a,b]);
+  $('banA').value=$('banB').value='';refresh();
+};
+function plan(){
+  const {g,b}=students(),all=g.concat(b),dup=all.map(s=>s.name).filter((n,i,a)=>a.indexOf(n)!==i);
+  const k=Math.min(num('gg',0,20),Math.floor(g.length/2)),left=g.length-2*k,mixed=Math.min(left,b.length),extra=Math.abs(left-b.length);
+  $('start').disabled=all.length<2||dup.length>0;
+  $('resume').hidden=!result;
+  if(dup.length){showPlan(['Однакові імена: '+[...new Set(dup)].join(', ')+'. Додайте першу літеру прізвища.']);return}
+  if(all.length<2){showPlan(['Впишіть учнів, і тут з’явиться, які пари вийдуть.']);return}
+  const lines=[`Дівчат: ${g.length}, хлопців: ${b.length}.`,`Пар «дівчина з хлопцем»: ${mixed}. Пар «дівчина з дівчиною»: ${k}.`];
+  if(extra){
+    const who=left>b.length?'дівчат':'хлопців',p=Math.floor(extra/2);
+    lines.push(`Увага: кількість не ділиться рівно за правилом.`+(p?` Ще пар лише з ${who}: ${p}.`:'')+(extra%2?' Одна дитина сидітиме сама.':''));
+  }
+  const places=slots(lanesOf()),need=Math.ceil(all.length/2);
+  if(need>places.length){$('start').disabled=true;showPlan([`Парт: ${places.length}, а потрібно ${need}. Перевірте список або кількість парт.`]);return}
+  lines.push(`Парт: ${places.length}, вільними лишаться ${places.length-need}.`);
+  const cap=2*places.filter(p=>p.row===0).length,v=all.filter(s=>s.near).length;
+  if(v>cap)lines.push(`Одразу біля дошки ${cap} місця, а ближче треба посадити ${v}. Решта сидітиме за наступними партами.`);
+  const desksUsed=need,want=Math.min(num('qn',0,36),desksUsed),have=questions().length;
+  if(have<want)lines.push(`Запитань: ${have}, а потрібно ${want}. Додайте ще або зменшіть кількість.`);
+  const on=activeBans();
+  if(on.length){
+    const c=conflicts(seat(g,b,num('gg',0,20),lanesOf(),on),on),list=x=>x.map(p=>p.join(' і ')).join('; ');
+    if(c.desk.length)lines.push(`Увага: не виходить розсадити за різні парти: ${list(c.desk)}. Приберіть якусь заборону.`);
+    if(c.next.length)lines.push(`Увага: за сусідніми партами можуть опинитися: ${list(c.next)}. Завадили інші умови.`);
+    if(!c.desk.length&&!c.next.length)lines.push(`Заборон: ${on.length}, усі можна виконати.`);
+  }
+  showPlan(lines);
+}
+
+const QUESTIONS=`Хто написав «Лісову пісню»? | Леся Українка
+Як звуть хлопця, якого покохала Мавка в «Лісовій пісні»? | Лукаш
+Яке справжнє прізвище Лесі Українки? | Косач
+Хто автор збірки «Кобзар»? | Тарас Шевченко
+Хто написав вірш «Садок вишневий коло хати»? | Тарас Шевченко
+Хто написав казку «Фарбований лис»? | Іван Франко
+Хто автор повісті «Захар Беркут»? | Іван Франко
+Хто написав «Тореадорів з Васюківки»? | Всеволод Нестайко
+Як звати двох друзів із «Тореадорів з Васюківки»? | Ява і Павлуша
+Хто автор української «Енеїди»? | Іван Котляревський
+Хто написав «Тіні забутих предків»? | Михайло Коцюбинський
+Як звати закоханих у «Тінях забутих предків»? | Іван і Марічка
+Хто автор «Зачарованої Десни»? | Олександр Довженко
+Хто написав роман «Тигролови»? | Іван Багряний
+Хто авторка роману у віршах «Маруся Чурай»? | Ліна Костенко
+Хто написав повість «Климко»? | Григір Тютюнник
+Хто автор «Кайдашевої сім’ї»? | Іван Нечуй-Левицький
+Хто написав вірш «Всякому городу нрав і права»? | Григорій Сковорода`;
+const questions=()=>$('qs').value.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(x=>x[0]&&x[1]);
+
+// Звук створює сам браузер, окремих файлів немає
+let ac;
+function audio(){if(!sound)return null;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();return ac}catch(e){return null}}
+function noise(len,freq,vol){
+  const a=audio();if(!a)return;
+  const b=a.createBuffer(1,a.sampleRate*len,a.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
+  const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
+  src.buffer=b;f.type='bandpass';f.frequency.value=freq;g.gain.value=vol;src.connect(f).connect(g).connect(a.destination);src.start();
+}
+// Шелест паперу: суцільний шум, гучність якого плавно й нерівно змінюється, плюс ледь чутні заломи
+function rustleData(rate,len){
+  const n=Math.floor(rate*len),d=new Float32Array(n);
+  let from=0,to=.6,pos=0,step=1;
+  for(let i=0;i<n;i++){
+    if(pos>=step){from=to;to=.12+Math.pow(Math.random(),1.6)*.88;pos=0;step=rate*(.03+Math.random()*.07)}
+    const k=pos++/step,e=from+(to-from)*k*k*(3-2*k),t=i/rate;
+    d[i]=(Math.random()*2-1)*e*Math.min(1,t/.05)*Math.min(1,(len-t)/.18);
+  }
+  for(let c=0;c<len*22;c++){
+    const at=Math.floor(Math.random()*n*.85),size=Math.floor(rate*(.006+Math.random()*.012)),v=Math.pow(Math.random(),2)*.5;
+    for(let i=0;i<size&&at+i<n;i++)d[at+i]+=(Math.random()*2-1)*v*Math.sin(Math.PI*i/size);
+  }
+  return d;
+}
+function playRustle(a,len,vol,curve){
+  const d=rustleData(a.sampleRate,len),b=a.createBuffer(1,d.length,a.sampleRate);b.getChannelData(0).set(d);
+  const src=a.createBufferSource(),hi=a.createBiquadFilter(),lo=a.createBiquadFilter(),g=a.createGain();
+  src.buffer=b;hi.type='highpass';hi.frequency.value=1100;hi.Q.value=.5;lo.type='lowpass';lo.frequency.value=6500;lo.Q.value=.5;g.gain.value=vol;
+  if(curve)g.gain.setValueCurveAtTime(curve.map(v=>v*vol),a.currentTime,len);
+  src.connect(hi).connect(lo).connect(g).connect(a.destination);src.start();
+}
+function rustle(len,vol){const a=audio();if(a)playRustle(a,len,vol)}
+function tone(freq,at,len,vol){
+  const a=audio();if(!a)return;
+  const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+at;
+  o.type='triangle';o.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);
+  o.connect(g).connect(a.destination);o.start(t);o.stop(t+len);
+}
+const wait=ms=>new Promise(f=>setTimeout(f,ms));
+const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function showStage(){
+  $('setup').hidden=true;$('stage').hidden=false;
+  const lanes=result.lanes,room=$('room');
+  const put=(el,col,row)=>{el.style.gridColumn=col+1;el.style.gridRow=row+1;return el};
+  const box=(cls,text)=>{const e=document.createElement('div');e.className=cls;e.textContent=text;return e};
+  room.style.gridTemplateColumns=`repeat(${lanes.length},minmax(0,1fr))`;
+  room.style.gridTemplateRows=`repeat(${Math.max(...lanes.map(l=>l.length))},minmax(0,1fr))`;
+  room.replaceChildren(...result.desks.map((d,i)=>{
+    const b=document.createElement('button');b.className='desk';b.onclick=()=>openNote(i);
+    return put(b,d.col,d.row)}));
+  lanes.forEach((lane,col)=>[...lane].forEach((c,row)=>{if(c==='С')room.append(put(box('teacher','Учительський стіл'),col,row));if(c==='Д')room.append(put(box('door','Двері'),col,row))}));
+  slots(lanes).filter(p=>!result.desks.some(d=>d.col===p.col&&d.row===p.row)).forEach(p=>room.append(put(box('free','Вільна'),p.col,p.row)));
+  result.desks.forEach((d,i)=>paint(i));status();scrollTo(0,0);
+}
+const ITEMS=[
+  '<svg class="item" viewBox="0 0 40 58" aria-hidden="true"><path d="M20 3l5 11H15z" fill="#d9bd92"/><path d="M20 3l2 4.5h-4z" fill="#4a4f50"/><path d="M15 14h10v34H15z" fill="#7d939c"/><path d="M18.300 14h3.400v34h-3.400z" fill="#93a8b0"/><path d="M15 48h10v5q0 2-2 2h-6q-2 0-2-2z" fill="#a98a86"/></svg>',
+  '<svg class="item" viewBox="0 0 40 58" aria-hidden="true"><rect x="12" y="2" width="16" height="54" rx="1.500" fill="#b98d55"/><path d="M12 8h7M12 14h5M12 20h5M12 26h7M12 32h5M12 38h5M12 44h7M12 50h5" stroke="#5e4323" stroke-width="1.400"/></svg>',
+  '<svg class="item" viewBox="0 0 40 58" aria-hidden="true"><g fill="rgba(120,145,150,.35)" stroke="#4b585c" stroke-width="2.600"><circle cx="10.500" cy="31" r="8"/><circle cx="29.500" cy="31" r="8"/><path d="M18 29q2-2.500 4 0M3 27L7 13M37 27l-4-14" fill="none" stroke-linecap="round"/></g></svg>',
+  '<svg class="item" viewBox="0 0 40 58" aria-hidden="true"><rect x="10" y="14" width="20" height="30" rx="4" fill="#b3a9a0"/><path d="M10 25h20v15q0 4-4 4H14q-4 0-4-4z" fill="#6f8791"/></svg>',
+  '<svg class="item" viewBox="0 0 40 58" aria-hidden="true"><rect x="5" y="9" width="30" height="40" rx="2" fill="#7f978f"/><path d="M5 11q0-2 2-2h3v40H7q-2 0-2-2z" fill="#647b74"/><path d="M15 19h14M15 24h9" stroke="#c3cfc8" stroke-width="2" stroke-linecap="round"/></svg>',
+  '<svg class="item" viewBox="0 0 40 58" aria-hidden="true"><path d="M20 3l3 9h-6z" fill="#6b7478"/><path d="M16 12h8v18h-8z" fill="#5b7184"/><path d="M15 30h10v22q0 3-3 3h-4q-3 0-3-3z" fill="#465a6b"/><path d="M23 32h2.500v14H23z" fill="#8d999e"/></svg>',
+  '<svg class="item" viewBox="0 0 40 58" aria-hidden="true"><g fill="none" stroke="#66757b" stroke-width="3.200"><circle cx="12" cy="46" r="6"/><circle cx="28" cy="46" r="6"/></g><path d="M14.500 40L25 5q3 5 1 11l-8 25zM25.500 40L15 5q-3 5-1 11l8 25z" fill="#8b979b"/><circle cx="20" cy="29" r="1.700" fill="#4b585c"/></svg>'];
+function paint(i){
+  const el=$('room').children[i],d=result.desks[i],top=document.createElement('span');
+  const span=(cls,...kids)=>{const e=document.createElement('span');e.className=cls;e.append(...kids);return e};
+  top.className='top';
+  top.style.setProperty('--gx',-(i*173%700)+'px');top.style.setProperty('--gy',-(i*67%220)+'px');
+  el.classList.toggle('open',d.open);
+  if(d.open){
+    top.append(...d.names.map(n=>{
+      const card=span('seatname',n),longest=Math.max(...n.split(/\s+/).map(w=>w.length));
+      card.style.setProperty('--fit',Math.min(1,9/longest));return card}));
+    top.firstChild.insertAdjacentHTML('afterend',ITEMS[(d.row*3+d.col*2)%ITEMS.length]);
+    top.style.setProperty('--turn',((i*29)%31-15)+'deg');
+  }
+  else{
+    const c=document.createElement('canvas');c.className='ball';c.width=c.height=200;drawSheet(c,0,i);
+    top.append(span('tag','Парта '+d.n),c);
+  }
+  el.setAttribute('aria-label',`Ряд ${d.col+1}, парта ${d.n}`+(d.open?': '+d.names.join(' і '):''));
+  el.replaceChildren(top);
+}
+function status(){
+  const n=result.desks.length,left=result.desks.filter(d=>!d.open).length;
+  $('hint').textContent=!left?'Усі на своїх місцях!':left===n?'Обери парту й розгорни папірець':`Залишилось записок: ${left}`;
+  $('next').disabled=$('all').disabled=!left;
+}
+
+let current=-1;
+function phase(p){
+  const d=result.desks[current],ask=p==='question'||p==='answer';
+  $('ask').hidden=!ask;$('who').hidden=ask;
+  $('later').hidden=!ask;
+  $('tip').textContent=p==='closed'?`Ряд ${d.col+1}, парта ${d.n}`:'';
+  if(p==='closed')$('who').hidden=true;
+  $('reveal').hidden=p!=='question';
+  $('break').hidden=p!=='answer';
+  $('done').hidden=p!=='done';
+  if(ask){$('question').textContent=d.q;$('answer').textContent=p==='answer'?d.a:''}
+}
+// Зім'ятий аркуш: сітка трикутників, кожна точка рухається від кульки (p=0) до рівного аркуша (p=1)
+const NX=11,NY=8,meshes={};
+function mesh(seed){
+  if(meshes[seed])return meshes[seed];
+  let a=seed*7919+13;
+  const rnd=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const pts=[],tris=[];
+  for(let y=0;y<=NY;y++)for(let x=0;x<=NX;x++){
+    const u=(x+(x&&x<NX?(rnd()-.5)*.7:0))/NX,v=(y+(y&&y<NY?(rnd()-.5)*.7:0))/NY;
+    const th=u*Math.PI*2.3+seed,ph=(.08+v*.84)*Math.PI,rad=.68+rnd()*.32;
+    pts.push({u,v,bx:Math.sin(ph)*Math.cos(th)*rad,by:-Math.cos(ph)*rad,bz:Math.sin(ph)*Math.sin(th)*rad,j:rnd()-.5,k:rnd()-.5,late:rnd()});
+  }
+  for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){
+    const i=y*(NX+1)+x,b=i+1,c=i+NX+1,d=c+1;
+    rnd()<.5?tris.push([i,b,c],[b,d,c]):tris.push([i,b,d],[i,d,c]);
+  }
+  return meshes[seed]={pts,tris};
+}
+let tex;
+function texture(){
+  if(tex)return tex;
+  tex=document.createElement('canvas');tex.width=880;tex.height=540;
+  const c=tex.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,880,540);c.strokeStyle='#cfe1f1';
+  for(let x=27.5;x<880;x+=28){c.moveTo(x,0);c.lineTo(x,540)}
+  for(let y=25.5;y<540;y+=28){c.moveTo(0,y);c.lineTo(880,y)}
+  c.stroke();return tex;
+}
+function drawSheet(cv,p,seed){
+  const {pts,tris}=mesh(seed),c=cv.getContext('2d'),w=cv.width,h=cv.height,R=Math.min(w,h)*(w===h?.47:.3),T=texture();
+  const q=pts.map(o=>{
+    let e=Math.min(1,Math.max(0,p*1.15-o.late*.15));e=e*e*(3-2*e);
+    const n=(1-e)*e*w*.09;
+    return{x:w/2+o.bx*R*(1-e)+(o.u-.5)*w*e+o.k*n,y:h/2+o.by*R*(1-e)+(o.v-.5)*h*e+o.j*n,z:o.bz*R*(1-e)+o.j*(n*2+w*.014*e)};
+  });
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);c.lineJoin='round';
+  tris.map(t=>({t,z:q[t[0]].z+q[t[1]].z+q[t[2]].z})).sort((a,b)=>a.z-b.z).forEach(({t})=>{
+    const [A,B,C]=t.map(i=>q[i]),[a,b,d]=t.map(i=>pts[i]);
+    let nx=(B.y-A.y)*(C.z-A.z)-(B.z-A.z)*(C.y-A.y),ny=(B.z-A.z)*(C.x-A.x)-(B.x-A.x)*(C.z-A.z),nz=(B.x-A.x)*(C.y-A.y)-(B.y-A.y)*(C.x-A.x);
+    const len=Math.hypot(nx,ny,nz)||1,s=nz<0?-1:1,light=(nx*-.42+ny*-.55+nz*.72)*s/len;
+    c.save();c.beginPath();c.moveTo(A.x,A.y);c.lineTo(B.x,B.y);c.lineTo(C.x,C.y);c.closePath();
+    c.fillStyle=c.strokeStyle='#fff';c.lineWidth=1;c.fill();c.stroke();
+    const x0=a.u*880,y0=a.v*540,x1=b.u*880-x0,y1=b.v*540-y0,x2=d.u*880-x0,y2=d.v*540-y0,den=x1*y2-x2*y1;
+    const X1=B.x-A.x,X2=C.x-A.x,Y1=B.y-A.y,Y2=C.y-A.y;
+    const m=(X1*y2-X2*y1)/den,n=(Y1*y2-Y2*y1)/den,o=(X2*x1-X1*x2)/den,r=(Y2*x1-Y1*x2)/den;
+    c.save();c.clip();c.transform(m,n,o,r,A.x-m*x0-o*y0,A.y-n*x0-r*y0);c.drawImage(T,0,0);c.restore();
+    c.fillStyle=`rgba(38,62,88,${Math.min(.6,Math.max(0,(.73-light)*.62))})`;c.fill();c.restore();
+  });
+  if(p<.6){
+    // М'яка тінь знизу праворуч робить кульку круглою і зникає, коли аркуш розправляється
+    const g=c.createRadialGradient(w/2-R*.35,h/2-R*.45,R*.25,w/2,h/2,R*1.15),k=1-p/.6;
+    g.addColorStop(0,'rgba(38,62,88,0)');g.addColorStop(.55,`rgba(38,62,88,${.08*k})`);g.addColorStop(1,`rgba(38,62,88,${.42*k})`);
+    c.globalCompositeOperation='source-atop';c.fillStyle=g;c.fillRect(0,0,w,h);c.globalCompositeOperation='source-over';
+  }
+}
+const note=$('note');
+function sizeSheet(){const k=Math.min(1.5,devicePixelRatio||1);$('sheet').width=note.offsetWidth*k;$('sheet').height=note.offsetHeight*k}
+// Розправляється одним плавним рухом. Гучність шелесту повторює швидкість паперу
+const unfoldAt=t=>(1-Math.cos(Math.PI*t))/2;
+const unfoldSound=(()=>{
+  const flat=t=>{const e=Math.min(1,Math.max(0,unfoldAt(t)*1.15-.075));return e*e*(3-2*e)};
+  const v=Float32Array.from({length:80},(_,i)=>Math.max(0,flat((i+1)/80)-flat(i/80))),max=Math.max(...v);
+  return v.map(x=>Math.pow(x/max,.8));
+})();
+async function uncrumple(seed){
+  const cv=$('sheet'),ms=2000;
+  if(calm()){drawSheet(cv,1,seed);return}
+  const a=audio();
+  if(a&&a.state!=='running')await Promise.race([a.resume(),wait(200)]);
+  if(a)playRustle(a,ms/1000,.6,unfoldSound);
+  // Колонки, а надто бездротові, запізнюються: папір чекає на звук
+  const late=a?Math.min(400,(a.outputLatency||a.baseLatency||0)*1000):0,start=performance.now()+late;
+  await new Promise(done=>{
+    const tick=now=>{
+      const t=Math.min(1,Math.max(0,(now-start)/ms));
+      drawSheet(cv,unfoldAt(t),seed);
+      t<1?requestAnimationFrame(tick):done();
+    };
+    requestAnimationFrame(tick);
+  });
+}
+// Записка підлітає від парти до центру екрана і назад
+function fly(i,back){
+  if(calm())return Promise.resolve();
+  const a=$('room').children[i].getBoundingClientRect(),b=$('note').getBoundingClientRect();
+  const small={transform:`translate(${a.left+a.width/2-b.left-b.width/2}px,${a.top+a.height/2-b.top-b.height/2}px) scale(.18) rotate(-8deg)`,opacity:.4},full={transform:'none',opacity:1};
+  return $('note').animate(back?[full,small]:[small,full],{duration:back?320:480,easing:'cubic-bezier(.3,.8,.3,1)'}).finished;
+}
+async function openNote(i){
+  const d=result.desks[i];
+  if(busy||d.open)return;
+  busy=true;current=i;
+  note.classList.remove('unfolded');$('pencil').setAttribute('hidden','');
+  $('n0').replaceChildren();$('n1').replaceChildren();
+  phase('closed');
+  $('case').showModal();sizeSheet();drawSheet($('sheet'),0,i);
+  await fly(i,false);
+  await wait(calm()?0:250);
+  await uncrumple(i);
+  phase(d.q?'question':'names');note.classList.add('unfolded');
+  if(d.q){tone(587,0,.2,.12);tone(740,.12,.2,.12);tone(880,.24,.4,.12);$('reveal').focus();busy=false}
+  else await writeNames();
+}
+async function write(el,text){
+  el.replaceChildren(...text.split(/\s+/).map(w=>{
+    const word=document.createElement('span');word.className='word';
+    word.append(...[...w].map(c=>{const s=document.createElement('span');s.className='ch';s.textContent=c;return s}));
+    return word}));
+  const chars=[...el.querySelectorAll('.ch')];
+  if(calm()){chars.forEach(c=>c.classList.add('on'));return}
+  const base=$('content').getBoundingClientRect(),pen=$('pencil');
+  const move=(c,edge)=>{const r=c.getBoundingClientRect();pen.style.transform=`translate(${r[edge]-base.left}px,${r.top+r.height*.68-base.top-84}px)`};
+  move(chars[0],'left');pen.removeAttribute('hidden');
+  await wait(300);
+  for(const c of chars){c.classList.add('on');move(c,'right');rustle(.16,.1);await wait(110)}
+}
+async function writeNames(){
+  busy=true;
+  const d=result.desks[current];
+  d.open=true;save();phase('names');
+  // Обидва рядки одразу займають місце, щоб перше ім'я не стрибало
+  await write($('n0'),d.names[0]);
+  if(d.names[1]){await wait(calm()?0:500);$('tip').textContent='А поруч…';await wait(calm()?0:1300);await write($('n1'),d.names[1])}
+  $('pencil').setAttribute('hidden','');
+  tone(523,0,.4,.12);tone(784,.1,.5,.12);
+  paint(current);status();
+  $('tip').textContent='';busy=false;phase('done');$('done').focus();
+}
+$('reveal').onclick=()=>{phase('answer');tone(660,0,.25,.12);tone(880,.1,.35,.12);$('break').focus()};
+$('break').onclick=()=>{if(!busy)writeNames()};
+async function leave(){
+  if(busy)return;
+  busy=true;
+  const i=current,opened=result.desks[i].open;
+  await fly(i,true);
+  $('case').close();busy=false;
+  if(!opened)return;
+  $('room').children[i].classList.add('pop');noise(.08,400,.5);
+  if(result.desks.every(x=>x.open))finale();
+}
+$('later').onclick=$('done').onclick=leave;
+$('case').addEventListener('cancel',e=>{e.preventDefault();leave()});
+// Фінал: записки стають паперовими літачками й летять класом
+async function finale(){
+  [523,659,784,1047].forEach((f,i)=>tone(f,.1+i*.13,.7,.12));
+  if(calm())return;
+  result.desks.forEach((d,i)=>{
+    const el=$('room').children[i],b=el.getBoundingClientRect(),x=b.left+b.width/2-32,y=b.top+b.height/2-20,dir=i%2?1:-1;
+    setTimeout(()=>{
+      el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');noise(.25,1800,.12);
+      const p=document.createElement('div');p.className='plane';
+      p.innerHTML=`<svg viewBox="0 0 64 44" style="display:block;transform:scaleX(${dir})"><path d="M0 18L64 0 24 28z" fill="#fff" stroke="#7f98a8"/><path d="M64 0L24 28l2 16 8-11 14 8z" fill="#dce9f2" stroke="#7f98a8" stroke-linejoin="round"/></svg>`;
+      document.body.append(p);
+      const end=dir>0?innerWidth+90:-90;
+      p.animate([{transform:`translate(${x}px,${y}px) scale(.3)`,easing:'ease-out'},{transform:`translate(${x-dir*70}px,${y-60}px) rotate(${-dir*14}deg)`,offset:.25,easing:'ease-in'},{transform:`translate(${end}px,${y-260}px) rotate(${-dir*24}deg)`}],{duration:2300}).finished.finally(()=>p.remove());
+    },i*150);
+  });
+}
+$('start').onclick=()=>{
+  if(result&&!confirm('Створити нову розсадку? Попередня зникне.'))return;
+  const {g,b}=students(),lanes=lanesOf();
+  const desks=seat(g,b,num('gg',0,20),lanes,activeBans()).map(d=>({col:d.col,row:d.row,n:d.n,names:shuffle(d.pair.map(s=>s.name)),open:false}));
+  const qs=shuffle(questions()).slice(0,Math.min(num('qn',0,36),desks.length));
+  shuffle(desks).slice(0,qs.length).forEach((d,i)=>{d.q=qs[i][0];d.a=qs[i][1]});
+  result={lanes,desks};
+  save();showStage();
+};
+$('resume').onclick=showStage;
+$('next').onclick=()=>{const c=result.desks.map((d,i)=>i).filter(i=>!result.desks[i].open);if(c.length)openNote(shuffle(c)[0])};
+$('all').onclick=()=>{
+  if(!confirm('Відкрити всі парти одразу?'))return;
+  result.desks.forEach((d,i)=>{if(!d.open){d.open=true;paint(i)}});status();save();finale();
+};
+function soundLabel(){$('sound').textContent=sound?'Звук увімкнено':'Звук вимкнено';$('sound').setAttribute('aria-pressed',sound)}
+$('sound').onclick=()=>{sound=!sound;soundLabel();save()};
+$('print').onclick=()=>window.print();
+$('back').onclick=()=>{$('stage').hidden=true;$('setup').hidden=false;refresh();scrollTo(0,0)};
+$('sample').onclick=()=>{
+  if((names('girls').length||names('boys').length)&&!confirm('Замінити ваш список прикладом?'))return;
+  $('girls').value='Анна\nСофія\nМарія\nЗлата\nДарина\nСоломія\nЄва\nПоліна\nКатерина\nЯрина\nУляна\nОльга';
+  $('boys').value='Максим\nАртем\nДмитро\nМатвій\nНазар\nТимофій\nІван\nБогдан\nОстап\nЛук’ян';
+  near=new Set(['Софія','Назар','Іван']);bans=[['Максим','Артем'],['Злата','Остап']];refresh();
+};
+['girls','boys','gg','lanes'].forEach(id=>$(id).oninput=refresh);
+$('qn').oninput=()=>{plan();save()};
+addEventListener('resize',()=>['girls','boys'].forEach(grow));
+const drawQs=()=>{$('qList').replaceChildren();$('qs').value.split('\n').filter(l=>l.trim()).forEach(l=>{const [q,a]=l.split('|').map(x=>x.trim());addQ(q,a||'')})};
+function load(s){
+  ['girls','boys','gg','lanes'].forEach(id=>$(id).value=s[id]);near=new Set(s.near);bans=s.bans||[];
+  if(s.qs!==undefined)$('qs').value=s.qs;$('qn').value=s.qn??3;sound=s.sound!==false;result=s.result||null;
+}
+// Копія списку у файл і назад. Файл лишається на комп'ютері, нікуди не надсилається
+const say=t=>{$('fileMsg').textContent=t;$('fileMsg').hidden=false};
+$('fileSave').onclick=()=>{
+  save();
+  const data={app:'rozsadka',girls:$('girls').value,boys:$('boys').value,gg:$('gg').value,lanes:$('lanes').value,near:[...near],bans,qs:$('qs').value,qn:$('qn').value,sound,result};
+  const d=new Date(),two=n=>String(n).padStart(2,'0'),a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
+  a.download=`rozsadka-${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}.json`;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  say('Файл '+a.download+' шукайте в завантаженнях. У ньому імена дітей, тож зберігайте його в себе.');
+};
+$('fileOpen').onclick=()=>$('file').click();
+// Беремо лише поля потрібного вигляду, щоб чужий чи пошкоджений файл нічого не зламав
+function readCopy(text){
+  const s=JSON.parse(text),str=x=>typeof x==='string',strs=x=>Array.isArray(x)&&x.every(str);
+  if(!s||s.app!=='rozsadka'||!['girls','boys','lanes','qs'].every(k=>str(s[k]))||!strs(s.near)||!Array.isArray(s.bans)||!s.bans.every(p=>strs(p)&&p.length===2))throw 0;
+  const n=(x,max)=>Math.min(max,Math.max(0,parseInt(x,10)||0)),ok=s.result&&Array.isArray(s.result.desks)&&s.result.desks.every(d=>d&&strs(d.names));
+  return{girls:s.girls,boys:s.boys,lanes:s.lanes,qs:s.qs,near:s.near,bans:s.bans,gg:n(s.gg,20),qn:n(s.qn,36),sound:s.sound!==false,result:ok?s.result:null};
+}
+$('file').onchange=async()=>{
+  const f=$('file').files[0];$('file').value='';if(!f)return;
+  let s;try{s=readCopy(await f.text())}catch(e){say('Це не файл зі списком. Оберіть файл, назва якого починається з «rozsadka-».');return}
+  if((names('girls').length||names('boys').length)&&!confirm('Замінити список на сторінці списком із файлу?'))return;
+  load(s);drawQs();soundLabel();refresh();say('Список відкрито: '+word(names('girls').length+names('boys').length,'учень','учні','учнів')+'.');
+};
+$('qs').value=QUESTIONS;
+try{let s=JSON.parse(localStorage.getItem(KEY));if(!s&&(s=JSON.parse(localStorage.getItem(OLD)))){s.lanes=DEFAULT.join(', ');s.result=null}if(s)load(s)}catch(e){}
+drawQs();
+soundLabel();refresh();
+</script>
+</body>
+</html>
