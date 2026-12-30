@@ -235,7 +235,7 @@ dialog::backdrop{background:rgba(24,42,37,.66)}
     <div class="actions" style="margin-top:16px">
       <button type="button" class="btn" id="fileSave">Зберегти список у файл</button>
       <button type="button" class="btn" id="fileOpen">Відкрити список із файлу</button>
-      <input id="file" type="file" accept=".json,application/json" hidden>
+      <input id="file" type="file" accept=".txt,.json,text/plain" hidden>
     </div>
     <p class="help" id="fileMsg" role="status" style="margin-top:12px" hidden></p>
   </section>
@@ -775,26 +775,55 @@ function load(s){
 }
 // Копія списку у файл і назад. Файл лишається на комп'ютері, нікуди не надсилається
 const say=t=>{$('fileMsg').textContent=t;$('fileMsg').hidden=false};
+const HEAD={girls:'Дівчата',boys:'Хлопці',near:'Ближче до дошки',bans:'Не садити поруч',gg:'Пар «дівчина з дівчиною»',lanes:'План рядів (П парта, С стіл учительки, Д двері)',qn:'Скільки запитань сховати',qs:'Запитання | відповідь',seats:'Розсадка'};
+function copyText(day){
+  const part=(k,lines)=>HEAD[k]+':\n'+lines.map(l=>l+'\n').join('');
+  const seats=(result?result.desks:[]).slice().sort((x,y)=>x.col-y.col||x.row-y.row)
+    .map(d=>`Ряд ${d.col+1}, парта ${d.n}: ${d.names.join(' + ')}`+(d.open?'':d.q?' (ще не відкрито, із запитанням)':' (ще не відкрито)'));
+  return ['Розсадка класу, '+day+'\nЦей файл можна читати й друкувати. Щоб повернути список на сторінку, натисніть там «Відкрити список із файлу».\n',
+    part('girls',names('girls')),part('boys',names('boys')),part('near',names('girls').concat(names('boys')).filter(n=>near.has(n))),part('bans',activeBans().map(p=>p.join(' + '))),
+    part('seats',seats),part('gg',[num('gg',0,20)]),part('lanes',[lanesOf().join(', ')]),part('qn',[num('qn',0,36)]),part('qs',$('qs').value.split('\n').filter(l=>l.trim()))].join('\n');
+}
+function readText(text){
+  const got={};let k='';
+  text.replace(/^\ufeff/,'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).forEach(l=>{
+    const h=Object.keys(HEAD).find(x=>HEAD[x]+':'===l);
+    if(h){k=h;got[k]=got[k]||[]}else if(k)got[k].push(l);
+  });
+  if(!got.girls||!got.boys)throw 0;
+  const g=k=>got[k]||[],s={app:'rozsadka',girls:g('girls').join('\n'),boys:g('boys').join('\n'),near:g('near'),bans:g('bans').map(l=>l.split(/\s+\+\s+/)).filter(p=>p.length===2),
+    gg:g('gg')[0]??1,qn:g('qn')[0]??3,lanes:g('lanes')[0]||DEFAULT.join(', '),qs:g('qs').join('\n'),sound,result:null};
+  // Розсадку повертаємо, лише якщо кожна парта є в плані
+  const lanes=s.lanes.split(',').map(x=>x.trim()),places=slots(lanes),ask=shuffle(s.qs.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(q=>q[0]));
+  const desks=g('seats').map(l=>{
+    const m=l.match(/^Ряд (\d+), парта (\d+): (.+?)( \(ще не відкрито(, із запитанням)?\))?$/),p=m&&places.find(p=>p.col===m[1]-1&&p.n===+m[2]);
+    if(!p)return null;
+    const d={col:p.col,row:p.row,n:p.n,names:m[3].split(' + '),open:!m[4]},q=m[5]&&ask.pop();
+    if(q){d.q=q[0];d.a=q[1]||''}
+    return d});
+  if(desks.length&&desks.every(Boolean))s.result={lanes,desks};
+  return s;
+}
 $('fileSave').onclick=()=>{
   save();
-  const data={app:'rozsadka',girls:$('girls').value,boys:$('boys').value,gg:$('gg').value,lanes:$('lanes').value,near:[...near],bans,qs:$('qs').value,qn:$('qn').value,sound,result};
-  const d=new Date(),two=n=>String(n).padStart(2,'0'),a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
-  a.download=`rozsadka-${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}.json`;
+  const d=new Date(),two=n=>String(n).padStart(2,'0'),a=document.createElement('a'),day=`${two(d.getDate())}.${two(d.getMonth()+1)}.${d.getFullYear()}`;
+  // BOM і CRLF, щоб Блокнот у Windows правильно показав українські літери й рядки
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+copyText(day).replace(/\n/g,'\r\n')],{type:'text/plain;charset=utf-8'}));
+  a.download=`Розсадка класу ${day}.txt`;
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-  say('Файл '+a.download+' шукайте в завантаженнях. У ньому імена дітей, тож зберігайте його в себе.');
+  say('Файл «'+a.download+'» шукайте в завантаженнях. У ньому імена дітей, тож зберігайте його в себе.');
 };
 $('fileOpen').onclick=()=>$('file').click();
 // Беремо лише поля потрібного вигляду, щоб чужий чи пошкоджений файл нічого не зламав
 function readCopy(text){
-  const s=JSON.parse(text),str=x=>typeof x==='string',strs=x=>Array.isArray(x)&&x.every(str);
+  const s=text.trim()[0]==='{'?JSON.parse(text):readText(text),str=x=>typeof x==='string',strs=x=>Array.isArray(x)&&x.every(str);
   if(!s||s.app!=='rozsadka'||!['girls','boys','lanes','qs'].every(k=>str(s[k]))||!strs(s.near)||!Array.isArray(s.bans)||!s.bans.every(p=>strs(p)&&p.length===2))throw 0;
   const n=(x,max)=>Math.min(max,Math.max(0,parseInt(x,10)||0)),ok=s.result&&Array.isArray(s.result.desks)&&s.result.desks.every(d=>d&&strs(d.names));
   return{girls:s.girls,boys:s.boys,lanes:s.lanes,qs:s.qs,near:s.near,bans:s.bans,gg:n(s.gg,20),qn:n(s.qn,36),sound:s.sound!==false,result:ok?s.result:null};
 }
 $('file').onchange=async()=>{
   const f=$('file').files[0];$('file').value='';if(!f)return;
-  let s;try{s=readCopy(await f.text())}catch(e){say('Це не файл зі списком. Оберіть файл, назва якого починається з «rozsadka-».');return}
+  let s;try{s=readCopy(await f.text())}catch(e){say('Це не файл зі списком. Оберіть файл, назва якого починається з «Розсадка класу».');return}
   if((names('girls').length||names('boys').length)&&!confirm('Замінити список на сторінці списком із файлу?'))return;
   load(s);drawQs();soundLabel();refresh();say('Список відкрито: '+word(names('girls').length+names('boys').length,'учень','учні','учнів')+'.');
 };
